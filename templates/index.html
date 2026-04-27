@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中英混合垃圾邮件检测系统</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        tech: {
+                            dark: '#050B14',
+                            panel: '#0A1628',
+                            border: '#1B3B6D',
+                            cyan: '#00F0FF',
+                            blue: '#0088FF',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-tech-dark text-slate-300 min-h-screen relative overflow-x-hidden font-sans selection:bg-tech-cyan selection:text-tech-dark">
+
+    <!-- 背景星空 + 渐变 -->
+    <div class="fixed inset-0 z-0 opacity-20 pointer-events-none bg-[url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1920&q=80')] bg-cover bg-center mix-blend-screen"></div>
+    <div class="fixed inset-0 z-0 bg-gradient-to-b from-tech-dark/80 to-tech-dark/95 pointer-events-none"></div>
+
+    <!-- 登录/注册弹窗 -->
+    <div id="auth-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+        <div class="bg-tech-panel w-full max-w-md rounded-xl border border-tech-border overflow-hidden shadow-[0_0_40px_rgba(0,240,255,0.2)]">
+            <!-- 弹窗头部：系统标题 -->
+            <div class="pt-6 pb-2 text-center border-b border-tech-border/30 bg-black/20">
+                <h1 class="text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-tech-cyan to-white tracking-wider drop-shadow-[0_0_10px_rgba(0,240,255,0.5)]">
+                    中英混合垃圾邮件检测系统
+                </h1>
+                <p class="text-tech-cyan text-xs md:text-sm opacity-70 mt-1">
+                    基于 NLP 与机器学习的智能鉴别平台
+                </p>
+            </div>
+
+            <!-- 登录/注册切换按钮 -->
+            <div class="flex border-b border-tech-border/50 bg-black/30">
+                <button id="login-tab-btn" class="tab-btn flex-1 py-4 text-center font-bold text-lg transition-all duration-300 border-b-2 text-tech-cyan border-tech-cyan bg-tech-cyan/10" onclick="switchAuthTab('login')">
+                    <i class="fas fa-sign-in-alt mr-2"></i> 登录
+                </button>
+                <button id="register-tab-btn" class="tab-btn flex-1 py-4 text-center font-bold text-lg transition-all duration-300 border-b-2 text-slate-500 border-transparent" onclick="switchAuthTab('register')">
+                    <i class="fas fa-user-plus mr-2"></i> 注册
+                </button>
+            </div>
+
+            <!-- 登录表单 -->
+            <div id="login-form" class="p-6 md:p-8 animate-fadeIn block">
+                <div class="relative group mb-6">
+                    <div class="absolute -inset-0.5 bg-gradient-to-r from-tech-cyan to-tech-blue rounded-xl blur opacity-30 group-focus-within:opacity-100 transition duration-500"></div>
+                    <div class="relative bg-[#07101E] rounded-xl p-1 border border-tech-border">
+                        <label class="block text-tech-cyan text-sm mb-2 px-3 pt-2">账号（用户名/邮箱）</label>
+                        <input type="text" id="login-account" class="w-full bg-transparent text-slate-200 border-none outline-none resize-none p-3 placeholder-slate-600 focus:ring-0" placeholder="请输入用户名或邮箱">
+                    </div>
+                </div>
+                <div class="relative group mb-6">
+                    <div class="absolute -inset-0.5 bg-gradient-to-r from-tech-cyan to-tech-blue rounded-xl blur opacity-30 group-focus-within:opacity-100 transition duration-500"></div>
+                    <div class="relative bg-[#07101E] rounded-xl p-1 border border-tech-border">
+                        <label class="block text-tech-cyan text-sm mb-2 px-3 pt-2">密码</label>
+                        <input type="password" id="login-password" class="w-full bg-transparent text-slate-200 border-none outline-none resize-none p-3 placeholder-slate-600 focus:ring-0" placeholder="请输入密码">
+                    </div>
+                </div>
+                <button onclick="handleLogin()" class="w-full py-3.5 rounded-xl font-bold text-white text-lg bg-gradient-to-r from-tech-blue to-[#0055AA] hover:from-tech-cyan hover:to-tech-blue transform hover:scale-[1.01] transition-all shadow-[0_0_15px_rgba(0,136,255,0.4)]">
+                    <i class="fas fa-sign-in-alt mr-2"></i> 立即登录
+                </button>
+                <p id="login-error" class="text-red-500 text-sm mt-3 text-center hidden"></p>
+            </div>
+
+            <!-- 注册表单 -->
+            <div id="register-form" class="p-6 md:p-8 animate-fadeIn hidden">
+                <div class="relative group mb-6">
+                    <div class="absolute -inset-0.5 bg-gradient-to-r from-tech-cyan to-tech-blue rounded-xl blur opacity-30 group-focus-within:opacity-100 transition duration-500"></div>
+                    <div class="relative bg-[#07101E] rounded-xl p-1 border border-tech-border">
+                        <label class="block text-tech-cyan text-sm mb-2 px-3 pt-2">用户名</label>
+                        <input type="text" id="register-username" class="w-full bg-transparent text-slate-200 border-none outline-none resize-none p-3 placeholder-slate-600 focus:ring-0" placeholder="请设置用户名">
+                    </div>
+                </div>
+                <div class="relative group mb-6">
+                    <div class="absolute -inset-0.5 bg-gradient-to-r from-tech-cyan to-tech-blue rounded-xl blur opacity-30 group-focus-within:opacity-100 transition duration-500"></div>
+                    <div class="relative bg-[#07101E] rounded-xl p-1 border border-tech-border">
+                        <label class="block text-tech-cyan text-sm mb-2 px-3 pt-2">邮箱</label>
+                        <input type="email" id="register-email" class="w-full bg-transparent text-slate-200 border-none outline-none resize-none p-3 placeholder-slate-600 focus:ring-0" placeholder="请输入邮箱（用于登录）">
+                    </div>
+                </div>
+                <div class="relative group mb-6">
+                    <div class="absolute -inset-0.5 bg-gradient-to-r from-tech-cyan to-tech-blue rounded-xl blur opacity-30 group-focus-within:opacity-100 transition duration-500"></div>
+                    <div class="relative bg-[#07101E] rounded-xl p-1 border border-tech-border">
+                        <label class="block text-tech-cyan text-sm mb-2 px-3 pt-2">密码</label>
+                        <input type="password" id="register-password" class="w-full bg-transparent text-slate-200 border-none outline-none resize-none p-3 placeholder-slate-600 focus:ring-0" placeholder="请设置密码（不少于6位）">
+                    </div>
+                </div>
+                <button onclick="handleRegister()" class="w-full py-3.5 rounded-xl font-bold text-white text-lg bg-gradient-to-r from-tech-blue to-[#0055AA] hover:from-tech-cyan hover:to-tech-blue transform hover:scale-[1.01] transition-all shadow-[0_0_15px_rgba(0,136,255,0.4)]">
+                    <i class="fas fa-user-plus mr-2"></i> 立即注册
+                </button>
+                <p id="register-error" class="text-red-500 text-sm mt-3 text-center hidden"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主内容区（登录后显示） -->
+    <div id="main-content" class="relative z-20 max-w-4xl mx-auto pt-10 pb-20 px-4 hidden">
+        <!-- 第一行：用户信息（右上角） -->
+        <div class="flex justify-end items-center gap-3 mb-4">
+            <span class="text-tech-cyan" id="user-name"></span>
+            <button onclick="handleLogout()" class="text-sm py-1.5 px-3 rounded-lg bg-tech-border/50 hover:bg-tech-cyan/20 transition-all">
+                <i class="fas fa-sign-out-alt mr-1"></i> 退出登录
+            </button>
+        </div>
+
+        <!-- 第二行：标题居中 -->
+        <h1 class="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-tech-cyan to-white tracking-wider drop-shadow-[0_0_10px_rgba(0,240,255,0.5)] text-center mb-2">
+            中英混合垃圾邮件检测系统
+        </h1>
+        <p class="text-tech-cyan text-sm md:text-base opacity-80 text-center mb-8">
+            基于 NLP 与机器学习的智能鉴别平台
+        </p>
+
+        <main class="bg-tech-panel/80 backdrop-blur-md border border-tech-border rounded-xl shadow-[0_0_30px_rgba(0,136,255,0.15)] overflow-hidden">
+            <!-- 标签栏 -->
+            <div class="flex border-b border-tech-border/50 bg-black/30" id="tab-bar">
+                <button id="btn-text" class="tab-btn flex-1 py-4 text-center font-bold text-lg transition-all duration-300 border-b-2 text-tech-cyan border-tech-cyan bg-tech-cyan/10" onclick="switchTab('text-tab')">
+                    <i class="fas fa-keyboard mr-2"></i> 文本直测
+                </button>
+                <button id="btn-api" class="tab-btn flex-1 py-4 text-center font-bold text-lg transition-all duration-300 border-b-2 text-slate-500 border-transparent" onclick="switchTab('api-tab')">
+                    <i class="fas fa-envelope mr-2"></i> 163邮箱联动
+                </button>
+                <button id="btn-history" class="tab-btn flex-1 py-4 text-center font-bold text-lg transition-all duration-300 border-b-2 text-slate-500 border-transparent" onclick="switchTab('history-tab')">
+                    <i class="fas fa-history mr-2"></i> 历史记录
+                </button>
+                <button id="btn-keywords" class="tab-btn flex-1 py-4 text-center font-bold text-lg transition-all duration-300 border-b-2 text-slate-500 border-transparent" onclick="switchTab('keywords-tab')">
+                    <i class="fas fa-list mr-2"></i> 黑白名单
+                </button>
+                <!-- 管理员标签（默认隐藏，动态显示） -->
+                <button id="btn-admin" class="tab-btn flex-1 py-4 text-center font-bold text-lg transition-all duration-300 border-b-2 text-slate-500 border-transparent hidden" onclick="switchTab('admin-tab')">
+                    <i class="fas fa-users-cog mr-2"></i> 账号管理
+                </button>
+            </div>
+
+            <div class="p-6 md:p-8 relative">
+                <!-- 文本检测面板 -->
+                <div id="text-tab" class="tab-content animate-fadeIn block">
+                    <div class="relative group mb-6">
+                        <div class="absolute -inset-0.5 bg-gradient-to-r from-tech-cyan to-tech-blue rounded-xl blur opacity-30 group-focus-within:opacity-100 transition duration-500"></div>
+                        <div class="relative bg-[#07101E] rounded-xl p-1 border border-tech-border">
+                            <label class="block text-tech-cyan text-sm mb-2 px-3 pt-2">请输入待检测的邮件正文：</label>
+                            <textarea id="email-content" rows="6" class="w-full bg-transparent text-slate-200 border-none outline-none resize-none p-3 placeholder-slate-600 focus:ring-0" placeholder="在此粘贴中英混合邮件内容..."></textarea>
+                        </div>
+                    </div>
+
+                    <button onclick="predictText()" class="w-full py-3.5 rounded-xl font-bold text-white text-lg bg-gradient-to-r from-tech-blue to-[#0055AA] hover:from-tech-cyan hover:to-tech-blue transform hover:scale-[1.01] transition-all shadow-[0_0_15px_rgba(0,136,255,0.4)]">
+                        <i class="fas fa-search mr-2"></i> 立即检测
+                    </button>
+
+                    <div id="text-result" class="mt-8 hidden"></div>
+                </div>
+
+                <!-- 163邮箱联动面板 -->
+                <div id="api-tab" class="tab-content hidden animate-fadeIn">
+                    <div class="bg-[#002244]/50 border border-tech-blue/30 text-tech-cyan px-4 py-3 rounded-xl mb-6 shadow-inner">
+                        <i class="fas fa-info-circle mr-2"></i> 请确保使用 163 邮箱的 <b>IMAP/SMTP 授权码</b>，而非登录密码。
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="relative group">
+                            <div class="absolute -inset-0.5 bg-gradient-to-r from-tech-cyan to-tech-blue rounded-xl blur opacity-30 group-focus-within:opacity-100 transition duration-500"></div>
+                            <div class="relative bg-[#07101E] rounded-xl p-1 border border-tech-border">
+                                <label class="block text-tech-cyan text-sm mb-1 px-3 pt-2">163邮箱账号</label>
+                                <input type="email" id="email-user" class="w-full bg-transparent text-slate-200 border-none outline-none p-3 placeholder-slate-600" placeholder="example@163.com (不填则默认)">
+                            </div>
+                        </div>
+                        <div class="relative group">
+                            <div class="absolute -inset-0.5 bg-gradient-to-r from-tech-cyan to-tech-blue rounded-xl blur opacity-30 group-focus-within:opacity-100 transition duration-500"></div>
+                            <div class="relative bg-[#07101E] rounded-xl p-1 border border-tech-border">
+                                <label class="block text-tech-cyan text-sm mb-1 px-3 pt-2">授权码 (非密码)</label>
+                                <input type="password" id="email-pass" class="w-full bg-transparent text-slate-200 border-none outline-none p-3 placeholder-slate-600" placeholder="请输入授权码 (不填则默认)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative group mb-8">
+                        <div class="absolute -inset-0.5 bg-gradient-to-r from-tech-cyan to-tech-blue rounded-xl blur opacity-30 group-focus-within:opacity-100 transition duration-500"></div>
+                        <div class="relative bg-[#07101E] rounded-xl p-1 flex items-center px-3 border border-tech-border">
+                            <label class="text-tech-cyan text-sm mr-4 whitespace-nowrap">获取最新邮件数量</label>
+                            <select id="email-count" class="w-full bg-transparent text-slate-200 border-none outline-none p-2 cursor-pointer appearance-none">
+                                <option value="1" class="bg-tech-dark">1封</option>
+                                <option value="3" selected class="bg-tech-dark">3封</option>
+                                <option value="5" class="bg-tech-dark">5封</option>
+                                <option value="10" class="bg-tech-dark">10封</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button onclick="fetchAndPredict163()" class="w-full py-3.5 rounded-xl font-bold text-white text-lg bg-gradient-to-r from-tech-blue to-[#0055AA] hover:from-tech-cyan hover:to-tech-blue transform hover:scale-[1.01] transition-all shadow-[0_0_15px_rgba(0,136,255,0.4)]">
+                        <i class="fas fa-cloud-download-alt mr-2"></i> 抓取并检测
+                    </button>
+
+                    <div id="api-result" class="mt-8 hidden"></div>
+
+                    <div class="mt-8 p-5 rounded-xl bg-[#07101E] border border-tech-border/80 text-slate-300 text-sm">
+                        <h4 class="text-tech-cyan font-bold mb-3"><i class="fas fa-question-circle"></i> 如何获取并使用授权码？</h4>
+                        <ol class="list-decimal pl-5 space-y-2">
+                            <li>登录 <a href="https://mail.163.com/" target="_blank" class="text-tech-blue hover:text-tech-cyan underline">163网页版邮箱</a>。</li>
+                            <li>点击上方 <b>设置</b> > <b>POP3/SMTP/IMAP</b>。</li>
+                            <li>确保 <b>IMAP/SMTP服务</b> 已开启。</li>
+                            <li>点击 <b>新增授权码</b>，完成验证后获取16位字母。</li>
+                            <li>将该16位字母填入上方“授权码”输入框即可。</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- 历史记录面板 -->
+                <div id="history-tab" class="tab-content hidden animate-fadeIn">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-tech-cyan"><i class="fas fa-history mr-2"></i>我的检测历史</h3>
+                        <button onclick="loadHistory()" class="text-sm py-1 px-3 rounded bg-tech-border/50 hover:bg-tech-cyan/20 transition-all">
+                            <i class="fas fa-sync-alt mr-1"></i>刷新
+                        </button>
+                    </div>
+                    <div id="history-list" class="space-y-3 max-h-[500px] overflow-y-auto pr-2">
+                        <div class="text-center text-slate-500 py-8">点击刷新加载历史记录</div>
+                    </div>
+                    <div id="history-pagination" class="flex justify-center mt-4 gap-2"></div>
+                </div>
+
+                <!-- 黑白名单管理面板 -->
+                <div id="keywords-tab" class="tab-content hidden animate-fadeIn">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- 黑名单列 -->
+                        <div class="bg-[#07101E] border border-tech-border rounded-xl p-4">
+                            <h3 class="text-lg font-bold text-red-400 mb-3"><i class="fas fa-ban mr-2"></i>黑名单词语</h3>
+                            <p class="text-xs text-slate-400 mb-3">包含这些词语的邮件将被直接判定为垃圾邮件</p>
+                            <div class="flex gap-2 mb-4">
+                                <input type="text" id="new-black-keyword" class="flex-1 bg-black/30 border border-tech-border rounded px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-tech-cyan" placeholder="输入新黑名单词语">
+                                <button onclick="addKeyword('black')" class="px-3 py-2 bg-red-500/20 hover:bg-red-500/40 text-red-400 rounded border border-red-500/50 transition">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div id="blacklist-container" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                                <div class="text-center text-slate-500 py-4">加载中...</div>
+                            </div>
+                        </div>
+
+                        <!-- 白名单列 -->
+                        <div class="bg-[#07101E] border border-tech-border rounded-xl p-4">
+                            <h3 class="text-lg font-bold text-green-400 mb-3"><i class="fas fa-check-circle mr-2"></i>白名单词语</h3>
+                            <p class="text-xs text-slate-400 mb-3">包含这些词语的邮件将被直接判定为正常邮件</p>
+                            <div class="flex gap-2 mb-4">
+                                <input type="text" id="new-white-keyword" class="flex-1 bg-black/30 border border-tech-border rounded px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-tech-cyan" placeholder="输入新白名单词语">
+                                <button onclick="addKeyword('white')" class="px-3 py-2 bg-green-500/20 hover:bg-green-500/40 text-green-400 rounded border border-green-500/50 transition">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div id="whitelist-container" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                                <div class="text-center text-slate-500 py-4">加载中...</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-xs text-slate-500 text-center">
+                        <i class="fas fa-info-circle mr-1"></i>自定义名单将在检测时优先于模型规则生效
+                    </div>
+                </div>
+
+                <!-- 管理员账号管理面板 -->
+                <div id="admin-tab" class="tab-content hidden animate-fadeIn">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-tech-cyan"><i class="fas fa-users-cog mr-2"></i>用户账号管理</h3>
+                        <button onclick="loadAdminUsers()" class="text-sm py-1 px-3 rounded bg-tech-border/50 hover:bg-tech-cyan/20 transition-all">
+                            <i class="fas fa-sync-alt mr-1"></i>刷新
+                        </button>
+                    </div>
+                    <div id="admin-users-list" class="space-y-2 max-h-[500px] overflow-y-auto pr-2">
+                        <div class="text-center text-slate-500 py-8">点击刷新加载用户列表</div>
+                    </div>
+                </div>
+
+                <!-- 加载遮罩 -->
+                <div id="loading" class="hidden absolute inset-0 z-50 bg-tech-panel/90 backdrop-blur-sm flex flex-col items-center justify-center rounded-xl">
+                    <div class="border-4 border-tech-border border-t-tech-cyan rounded-full w-14 h-14 animate-spin mb-4"></div>
+                    <p class="text-tech-cyan tracking-widest animate-pulse">AI 正在努力分析中，请稍候...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}?v=7.0"></script>
+</body>
+</html>

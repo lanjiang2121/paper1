@@ -1,0 +1,16 @@
+__pycache__/
+.idea/
+*.db
+*.pkl
+*.pyc
+chinese_email_data/
+english_email_data/
+nltk_data/
+.idea/
+__pycache__/
+Actual email/
+chinese_email_data/
+english_email_data/
+instance/
+nltk_data/
+paper/

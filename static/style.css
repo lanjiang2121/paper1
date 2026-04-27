@@ -1,0 +1,46 @@
+/* 自定义滚动条 - 科技蓝风格 */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #050B14;
+}
+::-webkit-scrollbar-thumb {
+    background: #1B3B6D;
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #00F0FF;
+}
+
+/* 核心动画 */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.animate-fadeIn {
+    animation: fadeIn 0.4s ease-out forwards;
+}
+
+/* 结果卡片出现时的扫描线特效 */
+.scan-line {
+    position: relative;
+    overflow: hidden;
+}
+.scan-line::after {
+    content: '';
+    position: absolute;
+    top: -100%;
+    left: -50%;
+    width: 200%;
+    height: 15px;
+    background: linear-gradient(to bottom, transparent, rgba(0, 240, 255, 0.5), transparent);
+    transform: rotate(25deg);
+    animation: scan 2s linear infinite;
+    pointer-events: none;
+}
+@keyframes scan {
+    0% { transform: translateY(-50px); }
+    100% { transform: translateY(400px); }
+}
